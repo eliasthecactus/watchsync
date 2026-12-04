@@ -75,12 +75,16 @@ def scenario(legacy):
             "--jellyfin-port", str(jf), "--silo-port", str(silo)] + (["--legacy"] if legacy else [])
     proc = subprocess.Popen(args, stdout=subprocess.DEVNULL)
     try:
-        for _ in range(50):
+        deadline = time.time() + 60          # cold CI runners can be slow to start Python
+        while True:
             try:
                 get(f"http://127.0.0.1:{silo}/__state")
+                get(f"http://127.0.0.1:{jf}/__state")
                 break
             except OSError:
-                time.sleep(0.1)
+                if time.time() > deadline or proc.poll() is not None:
+                    raise SystemExit("FAIL: mock servers did not start")
+                time.sleep(0.2)
         tmp = tempfile.mkdtemp(prefix="watchsync-test-")
         cfg_path = os.path.join(tmp, "watchsync.json")
         silo_acc = ({"auth": "password", "username": "alice", "password": "pw"} if legacy
