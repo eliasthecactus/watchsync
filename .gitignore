@@ -1,0 +1,4 @@
+watchsync.json
+watchsync.json.tmp
+watchsync-data/
+__pycache__/
